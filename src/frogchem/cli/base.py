@@ -55,8 +55,8 @@ CATEGORIES = {
             'These commands extract isotropic magnetic shieldings, calibrate chemical shifts, determine '
             'equivalence classes, and position ghost atoms for aromaticity studies.'),
     'spectroscopy': ('Spectroscopy & Grid',
-                     'These commands process electronic excited states, UV-Vis/ECD spectra, volumetric '
-                     'grids, and real-space densities.'),
+                     'These commands process electronic excited states, UV-Vis/ECD and IR/VCD spectra, '
+                     'plot experimental data, and handle volumetric grids and real-space densities.'),
 }
 
 OUTPUT_KINDS = ('table', 'file', 'plot')
@@ -744,6 +744,8 @@ _CLI_MODULES = {
     'frog-sort-ez': 'frogchem.cli.sort_ez',
     'frog-split': 'frogchem.cli.split_xyz',
     'frog-tddft': 'frogchem.cli.tddft_parser',
+    'frog-vib': 'frogchem.cli.vib_spectra',
+    'frog-plot': 'frogchem.cli.plot_xy',
     'frog-sym': 'frogchem.cli.detect_symmetry',
     'frog-mo': 'frogchem.cli.mo_coeff',
     'frog-nics': 'frogchem.cli.nics_geometry',

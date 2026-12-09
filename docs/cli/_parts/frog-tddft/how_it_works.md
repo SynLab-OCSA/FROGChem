@@ -21,6 +21,10 @@ of orbital excitations $i \to a$ with their weights. It also returns the HOMO in
    heights between files in a superimposed plot are therefore kept. The x axis is
    $\lambda\,(\mathrm{nm}) = 1239.84193 / E\,(\mathrm{eV})$, with the energy axis on top. `--save-spectra`
    writes the same normalised curves as CSV.
+   With `--exp` the measured spectrum (`frogchem.spectra.read_xy`: first block of numeric rows, sorted by
+   x; x read as eV when all values are below 20, else nm) is drawn in black on the same axes, divided by
+   its own largest |y| inside the plotted window. Only shape and sign are compared, so Δε, mdeg or
+   absorbance can be given as they are.
 4. **Charge transfer** (`--dct`). The basis functions are evaluated on a box around the molecule
    (`--voxels` points per axis, `--padding` Å). For each selected state:
 

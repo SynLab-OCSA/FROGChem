@@ -8,7 +8,7 @@ from frogchem.chemistry import get_atomic_weights
 from frogchem.orca_parser.regex_ORCA import REGEXS
 from frogchem.basis_exchange import basis_from_bse
 from frogchem.orca_parser.orbitals import get_MOs_coefficients, get_MOs_energies, get_basis_coefficients
-from frogchem.orca_parser.hessian import get_freq, get_normal_modes, get_hessian_graphs_impulses, to_displacements
+from frogchem.orca_parser.hessian import get_freq, get_normal_modes, get_hessian_graphs_impulses, get_vib_spectra, to_displacements
 from frogchem.orca_parser.opt import get_geom, get_energy_decomposition
 from frogchem.orca_parser.tddft import parse_tddft_states, get_tddft_soc, parse_tddft_fosc
 from frogchem.orca_parser.population import parse_charges
@@ -96,6 +96,10 @@ class Calculation(BaseParser):
                 self.vib_impulses = get_hessian_graphs_impulses(self.fl, self.reg)
             except Exception as e:
                 raise ParseError(f"Failed to parse frequencies in {self.fname}: {e}") from e
+
+        # IR / VCD sticks [mode, cm-1, intensity]; read whenever printed (also NumFreq runs)
+        vib = get_vib_spectra(self.fl, self.reg)
+        self.ir_sticks, self.vcd_sticks = vib['ir'], vib['vcd']
 
         if 'tddft' in self.__dict__:
             try:

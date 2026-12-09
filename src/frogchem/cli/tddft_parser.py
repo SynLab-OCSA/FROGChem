@@ -17,6 +17,8 @@ from frogchem.exceptions import InputError
 from frogchem.io import parse_gaussian_cube, write_gaussian_cube
 from frogchem.math_geometry import calculate_centroids
 from frogchem.orbital_character import parse_indices as _index_tokens
+from frogchem.spectra import (_HC_NM_EV, ExpSpectrum, ev_to_nm, gaussian, load_exp, parse_exp_specs,  # noqa: F401
+                              plot_spectra)
 
 # ponytail: matplotlib is lazily imported inside create_plot (through frogchem.plotter)
 
@@ -262,21 +264,7 @@ def parse_dct_state_selection(tokens: Optional[List[str]]) -> Optional[Dict[Opti
 
 def gaussian_convolution(x_grid: np.ndarray, centers: np.ndarray, intensities: np.ndarray, fwhm: float) -> np.ndarray:
     """Sum of area-normalised Gaussians (FWHM in the units of x_grid) weighted by intensities."""
-    if not np.isfinite(fwhm) or fwhm <= 0:
-        raise InputError(f"The Gaussian FWHM must be a positive number, got {fwhm}")
-    mask = intensities != 0
-    valid_centers, valid_ints = centers[mask], intensities[mask]
-    
-    if not valid_centers.size:
-        return np.zeros_like(x_grid)
-    
-    sigma = fwhm / (2.0 * np.sqrt(2.0 * np.log(2.0)))
-    norm = 1.0 / (sigma * np.sqrt(2.0 * np.pi))
-    
-    dx = x_grid[:, None] - valid_centers[None, :]
-    gaussians = norm * np.exp(-0.5 * (dx / sigma)**2)
-    
-    return np.sum(valid_ints * gaussians, axis=1)
+    return gaussian(x_grid, centers, intensities, fwhm)
 
 
 def extract_peaks(states: Dict[int, Any], target_key: str, shift: float) -> Tuple[np.ndarray, np.ndarray]:
@@ -308,15 +296,6 @@ def ecd_band_intensities(energies: np.ndarray, rotatory_strengths: np.ndarray) -
     return np.asarray(rotatory_strengths, dtype=float) * np.asarray(energies, dtype=float)
 
 
-_HC_NM_EV = 1239.84193
-
-
-def ev_to_nm(x: np.ndarray) -> np.ndarray:
-    """eV <-> nm (the same reciprocal both ways)."""
-    with np.errstate(divide='ignore'):
-        return np.where(x == 0, np.inf, _HC_NM_EV / x)
-
-
 def classify_ct(delta_r: Optional[float], le_thr: float, ct_thr: float) -> str:
     """Classify an excitation based on Δr thresholds."""
     if delta_r is None:
@@ -336,26 +315,21 @@ def normalize_spectra(y_data: Dict[str, np.ndarray]) -> Dict[str, np.ndarray]:
 
 
 def create_plot(x_ev: np.ndarray, y_data: Dict[str, np.ndarray], graph_type: str,
-                x_start: float, x_end: float, superimposed: bool = False, opts=None):
+                x_start: float, x_end: float, superimposed: bool = False, opts=None,
+                exp: Optional[ExpSpectrum] = None):
     """Plot normalized UV/ECD curves on a wavelength axis (energy on top). Returns the figure.
 
     opts: frogchem.plotter.PlotOptions (title, colors, limits in nm, ...); they win over the defaults.
+    exp: experimental spectrum drawn on the same axes (normalized on its own, black by default).
     """
-    from frogchem import plotter
-    opts = (opts or plotter.PlotOptions()).with_defaults(
-        title=f"Superimposed {graph_type} Spectra" if superimposed else f"Computed {graph_type} Spectrum",
-        xlabel="Wavelength (nm)", ylabel="Normalized Intensity", grid=True, legend=superimposed,
-        xlim=(ev_to_nm(x_end), ev_to_nm(x_start)),
-    )
-    curves = {label if superimposed else f"{graph_type} Spectrum": y
-              for label, y in normalize_spectra(y_data).items()}
-    with plotter.style(opts):
-        fig, ax_nm = plotter.line(ev_to_nm(x_ev), curves, opts=opts)
-        ax_ev = ax_nm.secondary_xaxis('top', functions=(ev_to_nm, ev_to_nm))
-        ax_ev.set_xlabel("Energy (eV)")
-        # room for the energy axis on top
-        ax_nm.set_title(ax_nm.get_title(), pad=20)
-    return fig
+    if superimposed:
+        title = f"Superimposed {graph_type} Spectra"
+    else:
+        title = f"Computed {graph_type} Spectrum" if exp is None else f"{graph_type} Spectrum"
+    single = 'Computed' if exp is not None else f"{graph_type} Spectrum"
+    curves = [(label if superimposed else single, ev_to_nm(x_ev), y) for label, y in y_data.items()]
+    return plot_spectra(graph_type.lower(), curves, opts=opts, exp=exp, title=title,
+                        xlim=(float(ev_to_nm(x_end)), float(ev_to_nm(x_start))))
 
 
 def export_csv(x_ev: np.ndarray, y_data: Dict[str, np.ndarray], out_file) -> Path:
@@ -830,7 +804,8 @@ class TddftParser(CLICommand, name='frog-tddft'):
         Output('plot', '<stem>_transitions.png', 'Orbital levels (one column, or α | β for open shell) with one '
                                                  'arrow per transition of the chosen states and a legend',
                when='--transition-diagram'),
-        Output('plot', '<stem>_UV.png, <stem>_ECD.png', 'Spectrum of each file, next to it (or --out-dir)',
+        Output('plot', '<stem>_UV.png, <stem>_ECD.png', 'Spectrum of each file, next to it (or --out-dir); '
+                                                        'with --exp also the experimental spectrum',
                when='--uv/--ecd'),
         Output('plot', '<prefix>_UV_superimposed.png', 'All files on one plot, only with 2 or more files; '
                                                        'prefix from -o (spectra, in the current directory)',
@@ -872,6 +847,10 @@ class TddftParser(CLICommand, name='frog-tddft'):
             "output (or `--out-dir`). Adjust the band width with `--fwhm` (eV, default 0.3), shift all "
             "energies with `--shift` (eV, e.g. −0.2 to match experiment), set the window with `--x-start`/"
             "`--x-end` (eV, default 2–8 eV = 620–155 nm), and add `--save-spectra` to get the curves as CSV.",
+            "Compare with experiment: `--exp ecd=exp_cd.txt` (and/or `uv=exp_uv.txt`) draws the measured spectrum "
+            "in black on every ECD (UV) plot, normalised on its own in the plotted window. The file is plain text "
+            "with x in nm (or eV) in the first column and y in the second; `ecd=jasco.txt:2` takes y from column 2 "
+            "(0-based). Header lines are skipped; with only `--ecd` (or only `--uv`) the `ecd=` can be left out.",
             "Several files (e.g. functionals, or conformers) → one plot each plus a superimposed plot "
             "`spectra_UV_superimposed.png` (prefix from `-o`); with `-c checkpoint.json` the states and the "
             "spectrum are Boltzmann-averaged (`spectra_UV_ensemble.png`).",
@@ -916,6 +895,8 @@ class TddftParser(CLICommand, name='frog-tddft'):
               (El-Sayed) state pairs.
             * Spectra are **normalised** to a maximum of 1 (shape only, no ε in L mol⁻¹ cm⁻¹), on a wavelength
               axis with energy on top. The ECD bands are weighted by the transition energy (Δε ∝ E·R).
+              An experimental spectrum (`--exp`) is normalised on its own inside the plotted window, so Δε,
+              mdeg or absorbance all work; only the shape and the sign pattern are compared.
               TD-DFT with hybrid functionals typically overestimates energies by 0.1–0.4 eV, hence `--shift`.
             * **D_CT** (Δr, Å): **< 1.5 Å** local excitation (*Local Exc.*), **> 2 Å** charge transfer
               (*Charge Trans.*), in between *Mixed CT/LE* (change with `--le-threshold`/`--ct-threshold`). The
@@ -959,6 +940,10 @@ class TddftParser(CLICommand, name='frog-tddft'):
         ('frog-tddft tddft.out -t 0.1', 'Excited states with transitions of weight above 0.1'),
         ('frog-tddft conf_*/tddft.out --uv --ecd --fwhm 0.25 --shift -0.2 --save-spectra',
          'Per-file and superimposed spectra, plus their curves as CSV'),
+        ('frog-tddft conf_*/tddft.out -c checkpoint.json --ecd --shift -0.2 --exp exp_cd.txt',
+         'Boltzmann-averaged ECD spectrum compared with the experimental one'),
+        ('frog-tddft tddft.out --uv --ecd --exp uv=jasco.txt:3 ecd=jasco.txt:1',
+         'UV and ECD from the same instrument file (CD in column 1, absorbance in column 3)'),
         ('frog-tddft tddft.out --dct --dct-states S1-S3 T1 --chimerax --out-dir dct',
          'Charge-transfer distance of S1-S3 and T1, cubes and ChimeraX script in dct/'),
         ('frog-tddft tddft.out --orbital-grid --dct --dct-states S1 S2 --voxels 60',
@@ -994,6 +979,10 @@ class TddftParser(CLICommand, name='frog-tddft'):
                              help='Also write the plotted curves as CSV next to each spectrum plot')
         spectra.add_argument('--save-pickle', action='store_true',
                              help='Also pickle each spectrum figure (.pickle next to the plot)')
+        spectra.add_argument('--exp', nargs='+', default=None, metavar='[KIND=]FILE[:COL]',
+                             help='Experimental spectrum drawn on every UV/ECD plot: uv=FILE and/or '
+                                  'ecd=FILE (KIND may be left out with only --uv or only --ecd); '
+                                  'x in nm or eV, y in column COL (0-based, default 1)')
 
         dct = parser.add_argument_group('charge transfer (DCT)')
         dct.add_argument('--dct', action='store_true',
@@ -1063,7 +1052,8 @@ class TddftParser(CLICommand, name='frog-tddft'):
     def _save_spectrum(self, x_ev, y_data, graph_type, path, superimposed=False):
         """Plot, then save the figure (and optional pickle / CSV twins with the same name)."""
         fig = create_plot(x_ev, y_data, graph_type, self.args.x_start, self.args.x_end,
-                          superimposed=superimposed, opts=self.plot_options())
+                          superimposed=superimposed, opts=self.plot_options(),
+                          exp=getattr(self, '_exp', {}).get(graph_type.lower()))
         if self.args.save_pickle:
             pkl = path.with_suffix('.pickle')
             with open(pkl, 'wb') as f:
@@ -1107,8 +1097,22 @@ class TddftParser(CLICommand, name='frog-tddft'):
             print_info(f"No matching SOC states found for the selection in {where}.")
 
     # ------------------------------------------------------------------- run
+    def _load_exp(self, args) -> None:
+        """--exp → self._exp {kind: ExpSpectrum}; an experimental spectrum turns on its --uv/--ecd."""
+        requested = [flag for flag, _, _ in _SPECTRA if getattr(args, flag)]
+        specs = parse_exp_specs(args.exp, [flag for flag, _, _ in _SPECTRA],
+                                default=requested[0] if len(requested) == 1 else None)
+        self._exp = {}
+        for kind, (path, col) in specs.items():
+            if not getattr(args, kind):
+                print_info(f"Experimental {kind.upper()} spectrum given: plotting the computed one too")
+                setattr(args, kind, True)
+            self._exp[kind] = load_exp(kind, path, col)
+            print_info(f"Experimental {kind.upper()} spectrum: {path} ({len(self._exp[kind].x)} points)")
+
     def run(self, args):
         x_ev = np.linspace(args.x_start, args.x_end, num=1000)
+        self._load_exp(args)
         files = self.require_files(args.files)
         confs_data = []
         cube_rows = []

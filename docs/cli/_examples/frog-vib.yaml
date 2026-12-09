@@ -1,0 +1,26 @@
+intro: |
+  An ORCA r²SCAN-3c frequency job from the `files/` folder (a true minimum, so every mode is real). ORCA
+  prints its IR table automatically; this job has no VCD (it was not requested), so only the IR spectrum is
+  drawn.
+data:
+  - path: files/test.out
+    about: ORCA, r²SCAN-3c Opt Freq, C9H8NS
+steps:
+  - text: |
+      **1. Modes with their IR intensity**, frequencies scaled by 0.98.
+    cmd: frog-vib files/test.out --scale 0.98
+    output: head:20
+    after: |
+      Mode numbers are ORCA's (0–5 are translations and rotations, so the first vibration is mode 6). The
+      `Scaled` column is what the spectrum uses.
+  - text: |
+      **2. IR spectrum** in the mid-IR window, Lorentzian bands of 12 cm⁻¹, with the curve also written as CSV.
+    cmd: frog-vib files/test.out --ir --scale 0.98 --fwhm 12 --x-start 500 --x-end 3500 --save-spectra --out-dir vib -q --format csv
+    output: none
+    images:
+      - path: vib/test_IR.png
+        caption: Computed IR spectrum (normalised), wavenumber decreasing to the right as in a spectrometer.
+        width: 80%
+    after: |
+      With a measured spectrum add `--exp ir_exp.txt` (two columns, cm⁻¹ and absorbance): it is drawn in black
+      on the same axes, normalised on its own.

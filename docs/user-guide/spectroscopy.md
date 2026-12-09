@@ -92,6 +92,21 @@ UV maximum at 9.70 eV (127.8 nm)
 For ECD, multiply the rotatory strengths by their energies before broadening
 (`frogchem.cli.tddft_parser.ecd_band_intensities(E, R)`).
 
+### Comparing with an experimental spectrum
+
+`--exp` draws a measured spectrum in black on the same axes as the computed one:
+
+```bash
+frog-tddft conf_*/tddft.out -c checkpoint.json --ecd --shift -0.2 --exp exp_cd.txt
+frog-tddft tddft.out --uv --ecd --exp uv=jasco.txt:3 ecd=jasco.txt:1
+```
+
+The file is plain text (instrument export or CSV): header lines are skipped, x is in nm (or in eV when
+all values are below 20) in the first column, y in the column after `:` (0-based, default 1). With both
+`--uv` and `--ecd` say which spectrum each file is (`uv=`, `ecd=`); an `--exp ecd=…` alone also turns on
+`--ecd`. The experimental curve is normalised on its own inside the plotted window, so Δε, mdeg or
+absorbance can be given as they are.
+
 ---
 
 ## 4. Charge-transfer distance (D_CT)
@@ -150,3 +165,32 @@ frog-cie uv_absorbance.csv --spectrum-type absorption -o abs.png   # perceived c
 For a synthetic Gaussian emission band at 520 nm (σ = 20 nm) the result is x = 0.1468, y = 0.6902 (green);
 for an absorbance of 1.0 at 450 nm (σ = 30 nm) with `--spectrum-type absorption` it is x = 0.4160,
 y = 0.4748 (the sample looks yellow, the complement of the absorbed blue).
+
+---
+
+## 6. IR and VCD spectra
+
+`frog-vib` reads ORCA (`! Freq`, `%freq vcd true end` for VCD) and Gaussian (`freq`, `freq=vcd`) outputs,
+lists the modes and draws the spectra with the same look and options as the UV/ECD ones:
+
+```bash
+frog-vib files/test.out --ir --scale 0.98 --fwhm 12 --x-start 500 --x-end 3500
+frog-vib conf_*/freq.out -c checkpoint.json --vcd --x-start 900 --x-end 1800 --exp vcd_exp.txt
+```
+
+Bands are Lorentzians of FWHM `--fwhm` (cm⁻¹) centred at the frequencies scaled by `--scale`; VCD bands are
+weighted by the frequency (Δε ∝ ν̃·R). The wavenumber axis runs from high to low, imaginary modes are left
+out (with a warning), and `--exp` works as in `frog-tddft` (`ir=`/`vcd=`, x in cm⁻¹).
+
+---
+
+## 7. Plotting experimental data in the same style
+
+`frog-plot` draws any x-y text file with the FROG style; `--spectrum uv|ecd|ir|vcd` uses the axes of the
+computed spectra, so a measured spectrum gets a figure that matches them:
+
+```bash
+frog-plot exp_cd.txt --spectrum ecd -o exp_ecd.svg
+frog-plot jasco.txt --y-col 1 3 --labels CD Abs --normalize
+```
+

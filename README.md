@@ -37,7 +37,7 @@ options, outputs and examples.
 
 ## Commands
 
-32 documented tools; each page explains what the command does, how it works, its input and
+34 documented tools; each page explains what the command does, how it works, its input and
 output, and shows a real example run on the files in `files/`.
 
 | Topic | Commands |
@@ -46,7 +46,7 @@ output, and shows a real example run on the files in `files/`.
 | Thermochemistry | [`frog-er`](docs/cli/frog-er.md), [`frog-profile`](docs/cli/frog-profile.md), [`frog-rrho`](docs/cli/frog-rrho.md) |
 | Geometry | [`frog-crest`](docs/cli/frog-crest.md), [`frog-fragments`](docs/cli/frog-fragments.md), [`frog-internals`](docs/cli/frog-internals.md), [`frog-mirror`](docs/cli/frog-mirror.md), [`frog-rmsd`](docs/cli/frog-rmsd.md), [`frog-sort`](docs/cli/frog-sort.md), [`frog-sort-ez`](docs/cli/frog-sort-ez.md), [`frog-split`](docs/cli/frog-split.md), [`frog-stereocenters`](docs/cli/frog-stereocenters.md), [`frog-steric`](docs/cli/frog-steric.md), [`frog-sym`](docs/cli/frog-sym.md) |
 | NMR | [`frog-nics`](docs/cli/frog-nics.md), [`frog-nmr`](docs/cli/frog-nmr.md), [`frog-nmr-equiv`](docs/cli/frog-nmr-equiv.md) |
-| Spectroscopy & grids | [`frog-cie`](docs/cli/frog-cie.md), [`frog-cube`](docs/cli/frog-cube.md), [`frog-density`](docs/cli/frog-density.md), [`frog-solvent`](docs/cli/frog-solvent.md), [`frog-tddft`](docs/cli/frog-tddft.md) |
+| Spectroscopy & grids | [`frog-cie`](docs/cli/frog-cie.md), [`frog-cube`](docs/cli/frog-cube.md), [`frog-density`](docs/cli/frog-density.md), [`frog-plot`](docs/cli/frog-plot.md), [`frog-solvent`](docs/cli/frog-solvent.md), [`frog-tddft`](docs/cli/frog-tddft.md), [`frog-vib`](docs/cli/frog-vib.md) |
 
 ## Conventions
 

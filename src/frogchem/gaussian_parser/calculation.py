@@ -8,7 +8,7 @@ from frogchem.chemistry import get_atomic_weights, atomic_number_to_symbol
 from frogchem.gaussian_parser.regex_gaussian import REGEXS
 from frogchem.gaussian_parser.opt import parse_orientation
 from frogchem.gaussian_parser.hessian import (
-    get_freq, get_ir_intensities, get_normal_modes, align_normal_modes, to_displacements,
+    get_freq, get_ir_intensities, get_vib_spectra, get_normal_modes, align_normal_modes, to_displacements,
 )
 from frogchem.gaussian_parser.tddft import parse_uv, parse_ecd, parse_tddft_states
 from frogchem.gaussian_parser.population import parse_npa_charges, parse_atomic_charges
@@ -37,6 +37,9 @@ class GaussianCalculation(BaseParser):
         if self.has_freq():
             self.freq = get_freq(self.fl, self.reg)
             self.ir_spectrum = get_ir_intensities(self.fl, self.reg)
+            # [mode, cm-1, intensity] sticks, same layout as the ORCA parser (used by frog-vib)
+            vib = get_vib_spectra(self.fl, self.reg)
+            self.ir_sticks, self.vcd_sticks = vib['ir'], vib['vcd']
             # (3N, n_modes) as in the ORCA parser (columns follow self.freq; no translations/
             # rotations), rotated from Gaussian's standard orientation to the frame of self.geom
             modes = get_normal_modes(self.fl, self.reg, N=3 * len(self.atoms))

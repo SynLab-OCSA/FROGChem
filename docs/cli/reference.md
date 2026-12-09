@@ -1,6 +1,6 @@
 # All commands at a glance
 
-FROG provides **32 documented command-line tools**. Each one can be run directly or through
+FROG provides **34 documented command-line tools**. Each one can be run directly or through
 the launcher:
 
 ```bash
@@ -159,6 +159,15 @@ Detect NMR-equivalent atoms from point-group symmetry and topology (methyl rotor
 {bdg-info}`NMR`
 :::
 
+:::{grid-item-card} frog-plot
+:link: frog-plot
+:link-type: ref
+
+Plot x-y data files (experimental spectra, CSV tables) with the FROG plot style.
++++
+{bdg-warning}`Spectroscopy & grids`
+:::
+
 :::{grid-item-card} frog-profile
 :link: frog-profile
 :link-type: ref
@@ -276,6 +285,15 @@ Summarise TD-DFT excited states, SOC and charge transfer, and plot UV/ECD spectr
 {bdg-warning}`Spectroscopy & grids`
 :::
 
+:::{grid-item-card} frog-vib
+:link: frog-vib
+:link-type: ref
+
+Plot IR and VCD spectra from frequency calculations and compare them with experiment.
++++
+{bdg-warning}`Spectroscopy & grids`
+:::
+
 :::{grid-item-card} frog-xyz
 :link: frog-xyz
 :link-type: ref
@@ -295,7 +313,7 @@ Write the final geometry of ORCA/Gaussian calculations to XYZ files.
 | Thermochemistry | [`frog-er`](frog-er.md), [`frog-profile`](frog-profile.md), [`frog-rrho`](frog-rrho.md) |
 | Geometry | [`frog-crest`](frog-crest.md), [`frog-fragments`](frog-fragments.md), [`frog-internals`](frog-internals.md), [`frog-mirror`](frog-mirror.md), [`frog-rmsd`](frog-rmsd.md), [`frog-sort`](frog-sort.md), [`frog-sort-ez`](frog-sort-ez.md), [`frog-split`](frog-split.md), [`frog-stereocenters`](frog-stereocenters.md), [`frog-steric`](frog-steric.md), [`frog-sym`](frog-sym.md) |
 | NMR | [`frog-nics`](frog-nics.md), [`frog-nmr`](frog-nmr.md), [`frog-nmr-equiv`](frog-nmr-equiv.md) |
-| Spectroscopy & grids | [`frog-cie`](frog-cie.md), [`frog-cube`](frog-cube.md), [`frog-density`](frog-density.md), [`frog-solvent`](frog-solvent.md), [`frog-tddft`](frog-tddft.md) |
+| Spectroscopy & grids | [`frog-cie`](frog-cie.md), [`frog-cube`](frog-cube.md), [`frog-density`](frog-density.md), [`frog-plot`](frog-plot.md), [`frog-solvent`](frog-solvent.md), [`frog-tddft`](frog-tddft.md), [`frog-vib`](frog-vib.md) |
 
 ## Shared options
 

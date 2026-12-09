@@ -105,7 +105,9 @@ ratio (85 % ee) at room temperature. `frog-er dg 95 5` does the reverse.
 | see which atoms an orbital sits on | `frog-mo` |
 | make orbital, density or spin-density cubes | `frog-density` |
 | add or subtract cubes (e.g. density differences) | `frog-cube` |
-| UV-Vis / ECD spectra, excited states, charge transfer | `frog-tddft` |
+| UV-Vis / ECD spectra (with `--exp` for the experiment), excited states, charge transfer | `frog-tddft` |
+| IR / VCD spectra of a frequency calculation, compared with experiment | `frog-vib` |
+| plot an experimental spectrum or any x-y file in the same style | `frog-plot` |
 | the colour of an emission/absorption spectrum | `frog-cie` |
 | NBO analysis | `frog-nbo` |
 | conceptual-DFT indices (μ, η, ω) | `frog-cdft` |

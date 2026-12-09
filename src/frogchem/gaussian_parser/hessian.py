@@ -44,6 +44,28 @@ def get_ir_intensities(fl, reg):
     return np.column_stack((freq, ir))
 
 
+def get_vib_spectra(fl, reg):
+    """IR and VCD sticks of the last frequency section, as in the ORCA parser.
+
+    Returns {'ir': (n, 3), 'vcd': (n, 3)} arrays of [mode (1-based), frequency (cm-1), intensity]:
+    IR intensity in km/mol ('IR Inten'), VCD rotational strength in 1e-44 esu^2 cm^2 ('Rot. str.',
+    printed with freq=VCD). A spectrum that is not printed is an empty (0, 3) array.
+    """
+    empty = np.zeros((0, 3))
+    if reg['freq_section'] not in fl:
+        return {'ir': empty, 'vcd': empty}
+    block = _freq_block(fl, reg)
+    freq = np.array([float(x) for m in re.findall(reg['freq_pattern'], block) for x in m.split()])
+    out = {}
+    for key, pattern in (('ir', 'ir_pattern'), ('vcd', 'vcd_pattern')):
+        values = np.array([float(x) for m in re.findall(reg[pattern], block) for x in m.split()])
+        if len(freq) and len(values) == len(freq):
+            out[key] = np.column_stack((np.arange(1, len(freq) + 1), freq, values))
+        else:
+            out[key] = empty
+    return out
+
+
 def get_normal_modes(fl, reg, N):
     """Cartesian displacement vectors of the normal modes, in Gaussian's *standard orientation*.
 

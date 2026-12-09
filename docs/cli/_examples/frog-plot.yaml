@@ -1,0 +1,25 @@
+intro: |
+  A hidden step writes a spectrum to CSV with `frog-vib --save-spectra` (columns `Wavenumber_cm-1` and the
+  curve). `frog-plot` then draws that file as a measured spectrum would be drawn: any two-column text file
+  (a spectrometer export, an Excel CSV) works the same way.
+data:
+  - path: files/test.out
+    about: ORCA, r²SCAN-3c Opt Freq, C9H8NS (only to produce the CSV)
+steps:
+  - cmd: frog-vib files/test.out --ir --scale 0.98 --x-start 500 --x-end 3500 --save-spectra --out-dir xy -q --format csv
+    hidden: true
+  - text: |
+      **1. A spectrum file with the axes of the IR plots** of `frog-vib`.
+    cmd: frog-plot xy/test_IR.csv --spectrum ir --title "IR spectrum (from CSV)" -o xy/ir_from_csv.png
+    images:
+      - path: xy/ir_from_csv.png
+        caption: The CSV drawn with `--spectrum ir`, the same figure as `frog-vib --ir`.
+        width: 80%
+  - text: |
+      **2. Generic x-y plot**: a zoom on 1400–1700 cm⁻¹ with a red, thinner line. The x label comes from the
+      CSV header; `--points` would draw markers instead (useful for sparse raw data, not for this dense curve).
+    cmd: frog-plot xy/test_IR.csv --xlim 1400 1700 --colors firebrick --linewidth 1.2 --ylabel "Normalized intensity" -o xy/zoom.png -q
+    images:
+      - path: xy/zoom.png
+        caption: Generic plot of the same file, x label from the CSV header.
+        width: 80%

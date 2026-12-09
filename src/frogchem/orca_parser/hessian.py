@@ -91,6 +91,44 @@ def get_hessian_graphs_impulses(fl, reg):
     return d
 
 
+_VIB_ROW = re.compile(r'^\s*(\d+):\s+(-?\d+\.\d+)\s+(.*)$')
+
+
+def _vib_table(fl, header, column):
+    """(mode, freq cm-1, value) rows of the last ORCA table that starts with `header`.
+
+    `column` indexes the whitespace fields after the frequency (0 = first one). Rows end at the
+    first blank line after the data.
+    """
+    if header not in fl:
+        return np.zeros((0, 3))
+    rows = []
+    for line in fl.split(header)[-1].splitlines()[1:]:
+        match = _VIB_ROW.match(line)
+        if match:
+            fields = match.group(3).replace('(', ' ').replace(')', ' ').split()
+            try:
+                rows.append((int(match.group(1)), float(match.group(2)), float(fields[column])))
+            except (IndexError, ValueError):
+                continue
+        elif rows and not line.strip():
+            break
+    return np.array(rows, dtype=np.float64).reshape(-1, 3)
+
+
+def get_vib_spectra(fl, reg):
+    """IR and VCD sticks of the last frequency calculation.
+
+    Returns {'ir': (n, 3), 'vcd': (n, 3)} arrays of [mode, frequency (cm-1), intensity]: IR
+    intensity in km/mol (the 'Int' column), VCD rotational strength in 1e-44 esu^2 cm^2. A
+    spectrum that is not printed is an empty (0, 3) array.
+    """
+    return {
+        'ir': _vib_table(fl, reg['ir_graph'], reg['ir_imp_idx'] - 2),
+        'vcd': _vib_table(fl, reg['vcd_graph'], reg['vcd_imp_idx'] - 2),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Localization — operate on Calculation data passed explicitly
 # ---------------------------------------------------------------------------

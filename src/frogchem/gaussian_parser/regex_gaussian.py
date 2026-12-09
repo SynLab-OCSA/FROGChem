@@ -14,6 +14,7 @@ REGEXS = {
     'freq_end': '\n\n\n',
     'freq_pattern': r'Frequencies\s*--\s*((?:[+-]?\d+\.\d+\s*)+)',
     'ir_pattern': r'IR Inten\s*--\s*((?:[+-]?\d+\.\d+\s*)+)',
+    'vcd_pattern': r'Rot\. str\.\s*--\s*((?:[+-]?\d+\.\d+\s*)+)',
     'raman_pattern': r'Raman Activ\s*--\s*((?:[+-]?\d+\.\d+\s*)+)',
     'tddft_start': 'Excitation energies and oscillator strengths',
     'tddft_end': '***',
