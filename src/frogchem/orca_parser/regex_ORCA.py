@@ -17,7 +17,8 @@ REGEXS = {
         "decomp_energy" : r'(.*)\s*:\s+(-?\d+\.\d+)',
         "disp_energy" : r'(Dispersion correction)\s*\s+(-?\d+.\d+)',
         "total_energy": r'Total Energy',
-        "dispersion" : r"DFT DISPERSION CORRECTION([\S\s]*?)\n\n\n",
+        # up to the "Dispersion correction <value>" summary line: the D3 block has blank lines inside
+        "dispersion" : r"DFT DISPERSION CORRECTION([\S\s]*?Dispersion correction\s+-?\d+\.\d+)",
         "final_single_point_energy": r'FINAL SINGLE POINT ENERGY\s*(-?\d*.\d*)',
 
         # orbitals
@@ -57,3 +58,6 @@ REGEXS = {
     },
     
 }
+
+# ORCA 7 prints the parsed sections with the ORCA 6 layout
+REGEXS['7'] = REGEXS['6']

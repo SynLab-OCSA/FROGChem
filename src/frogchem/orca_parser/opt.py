@@ -16,7 +16,10 @@ def get_geom(fl, reg):
 
 def get_energy_decomposition(fl, reg):
     d = {}
-    fl_ = re.findall(reg['SCF_energy'], fl)[-1]
+    blocks = re.findall(reg['SCF_energy'], fl)
+    if not blocks:  # no converged SCF (e.g. SCF NOT CONVERGED)
+        return d
+    fl_ = blocks[-1]
 
     for i in re.finditer(reg['decomp_energy'], fl_):
         k, v = i.groups()
