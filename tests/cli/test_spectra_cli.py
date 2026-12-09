@@ -14,6 +14,11 @@ from frogchem.cli.tddft_parser import TddftParser
 DATA = Path(__file__).resolve().parents[1] / 'data'
 
 
+def _flat(text: str) -> str:
+    """Messages are wrapped to the terminal width (narrow on CI): compare them as one line."""
+    return ' '.join(text.split())
+
+
 def _fake_freq():
     # ORCA numbering: modes 0-5 translations/rotations, 6 imaginary (not in the IR table)
     return SimpleNamespace(
@@ -58,7 +63,7 @@ def test_frog_vib_exp_needs_kind_with_both_spectra(freq_out, tmp_path, capsys):
     with pytest.raises(SystemExit) as err:
         vs.VibSpectra().main([str(freq_out), '--ir', '--vcd', '--exp', str(exp), '-q'])
     assert err.value.code == 1
-    assert 'say which spectrum' in capsys.readouterr().err
+    assert 'say which spectrum' in _flat(capsys.readouterr().err)
 
 
 def test_frog_vib_exp_turns_on_its_spectrum(freq_out, tmp_path):
@@ -84,7 +89,7 @@ def test_frog_plot_label_count_checked(tmp_path, capsys):
     data.write_text("1 2\n2 3\n")
     with pytest.raises(SystemExit):
         PlotXY().main([str(data), '--labels', 'one', 'two', '-o', str(tmp_path / 'a.png'), '-q'])
-    assert '2 labels for 1 curves' in capsys.readouterr().err
+    assert '2 labels for 1 curves' in _flat(capsys.readouterr().err)
 
 
 def test_frog_tddft_exp_on_ecd(tmp_path):
