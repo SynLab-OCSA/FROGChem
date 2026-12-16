@@ -345,3 +345,29 @@ def test_dct_runs_on_gaussian_and_matches_orca():
     assert set(dg) == set(do) == {'S1', 'S2'}
     for state in dg:
         assert abs(dg[state] - do[state]) < 0.2, (state, dg[state], do[state])
+
+
+def test_dct_stops_when_state_cannot_be_built():
+    import copy
+    from frogchem.cli.tddft_parser import process_calc_dct
+    from frogchem.exceptions import InputError
+
+    cmd = types.SimpleNamespace(output=lambda *a, **k: None, derived_path=None, saved=None)
+
+    def run(calc, states):
+        args = types.SimpleNamespace(voxels=10, padding=3.0, dct_states=states, save_cube=False,
+                                     dct_threshold=100.0, le_threshold=1.5, ct_threshold=2.0)
+        process_calc_dct(calc, calc.fname, args, cmd)
+
+    calc = orca('g05')
+    # state number above the printed roots
+    with pytest.raises(InputError, match='S999 not in'):
+        run(calc, ['S1', 'S999'])
+    with pytest.raises(InputError, match='999 not in'):
+        run(calc, ['999'])
+
+    # transitions to MOs that are not printed
+    cut = copy.copy(calc)
+    cut.orbital_coefficients = calc.orbital_coefficients[:, :calc.homo + 1]
+    with pytest.raises(InputError, match='MOs are printed'):
+        run(cut, ['S1'])

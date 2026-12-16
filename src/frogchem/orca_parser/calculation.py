@@ -6,7 +6,7 @@ from frogchem.parser_base import BaseParser
 from frogchem.exceptions import ParseError
 from frogchem.chemistry import get_atomic_weights
 from frogchem.orca_parser.regex_ORCA import REGEXS
-from frogchem.basis_exchange import basis_from_bse
+from frogchem.basis_exchange import basis_from_bse, orca_basis_overrides
 from frogchem.orca_parser.orbitals import get_MOs_coefficients, get_MOs_energies, get_basis_coefficients
 from frogchem.orca_parser.hessian import get_freq, get_normal_modes, get_hessian_graphs_impulses, get_vib_spectra, to_displacements
 from frogchem.orca_parser.opt import get_geom, get_energy_decomposition
@@ -83,7 +83,9 @@ class Calculation(BaseParser):
 
             # No ! PrintBasis: rebuild the (named) basis from the Basis Set Exchange
             if not self.__dict__.get('basis_coeff') and self.orbital_coefficients is not None:
-                basis = basis_from_bse(self, self.basis_set)
+                # mixed basis (%basis NewGTO / NewGTO on atoms): one BSE name per element
+                overrides = orca_basis_overrides(self.input, self.atoms)
+                basis = basis_from_bse(self, self.basis_set, overrides) if overrides is not None else None
                 if basis is not None:
                     self.basis_coeff = basis
 

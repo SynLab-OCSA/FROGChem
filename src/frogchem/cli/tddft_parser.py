@@ -400,6 +400,9 @@ def process_calc_dct(calc, file_path: str, args, cmd: CLICommand,
         )
         return []
 
+    dct_filter = parse_dct_state_selection(args.dct_states)
+    _check_dct_states(calc, dct_filter, file_path)
+
     print_info(f"Computing DCT analysis for {file_path}")
     geom_bohr = calc.geom * _AU
     table = build_basis_table(calc, geom_bohr)
@@ -414,8 +417,6 @@ def process_calc_dct(calc, file_path: str, args, cmd: CLICommand,
 
     print_info("  evaluating basis functions on grid …")
     bf = eval_all_basis(table, points)
-
-    dct_filter = parse_dct_state_selection(args.dct_states)
 
     table_rows = []
     commands: List[str] = []
@@ -514,6 +515,51 @@ def process_calc_dct(calc, file_path: str, args, cmd: CLICommand,
         title=f"Charge Transfer Distance Analysis ({Path(file_path).name})",
     )
     return commands
+
+
+def _check_dct_states(calc, dct_filter, file_path: str) -> None:
+    """Stop (InputError) when a --dct-states state cannot be built from the output.
+
+    Checked before the grid is computed: every requested state must be among the printed excited
+    states, carry printed transitions, and every transition must use MOs present in the printed
+    coefficients. Without --dct-states nothing is checked here (states without data get N/A rows).
+    """
+    if dct_filter is None:
+        return
+    states = calc.tddft_states
+    available = [state_label(m, n) for m in sorted(states) for n in sorted(states[m])]
+
+    missing = []
+    for key, numbers in dct_filter.items():
+        for n in sorted(numbers):
+            mults = [key] if key is not None else list(states)
+            if not any(n in states.get(m, {}) for m in mults):
+                missing.append(state_label(key, n) if key is not None else str(n))
+    if missing:
+        raise InputError(f"--dct-states: {', '.join(missing)} not in {file_path}. "
+                         f"Printed excited states: {', '.join(available) or 'none'}")
+
+    from frogchem.density_builder import _spin_coeffs
+    spins = _spin_coeffs(calc)
+    n_mos = {'': calc.orbital_coefficients.shape[1]}
+    if spins is not None:
+        n_mos = {'': spins[0].shape[1], 'a': spins[0].shape[1], 'b': spins[1].shape[1]}
+
+    for m in sorted(states):
+        for n in sorted(states[m]):
+            if not _dct_selected(dct_filter, m, n):
+                continue
+            tag = state_label(m, n)
+            transitions = states[m][n].get('population', [])
+            if not transitions:
+                raise InputError(f"--dct-states: no transitions printed for {tag} in {file_path}: "
+                                 "its difference density cannot be built")
+            bad = sorted({int(i) for t in transitions for i in t[:2]
+                          if int(i) >= n_mos.get(t[3] if len(t) > 3 else '', n_mos[''])})
+            if bad:
+                raise InputError(f"--dct-states: {tag} uses MOs {bad} (0-based) but only "
+                                 f"{n_mos['']} MOs are printed in {file_path}: print all of them "
+                                 "(ORCA '! PrintMOs', Gaussian 'pop=full')")
 
 
 def _dct_selected(dct_filter, mult: int, state_num: int) -> bool:
